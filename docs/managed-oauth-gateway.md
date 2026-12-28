@@ -53,14 +53,14 @@
 
 网关暴露与现有 SaaS 后端一致的 `/v1/saas/*` 协议（`SaasClient` 已实现的消费端即本协议的服务端）：
 
-| SaaS 路由（`/v1/saas` 前缀） | 网关方法 | 说明 | 复用 |
-|---|---|---|---|
-| `GET /oauth/provider-configs` | `discover()` | 列出托管 provider 的能力（callback/scopes/actions/proxy），**不含 secret** | 现有 `SaasDiscovery` schema |
-| `POST /connected-accounts/link` | `createLink()` | 用托管 client 启动授权，返回 `authorizationUrl` | `OAuthFlowService` |
-| `GET /connection-requests/:id` | （poll） | 授权结果轮询 | `ConnectionRequestStore` |
-| `GET /connected-accounts/:id` | （account） | 账号安全摘要 | 现有 `SaasAccount` schema |
-| `POST /actions/:actionId` | （execution） | 集中刷新后执行 action | `ActionRunner` + 刷新 |
-| `POST /proxy/:service` | （execution） | 集中刷新后执行 proxy | `ProxyRunner` + 刷新 |
+| SaaS 路由（`/v1/saas` 前缀）    | 网关方法       | 说明                                                                       | 复用                        |
+| ------------------------------- | -------------- | -------------------------------------------------------------------------- | --------------------------- |
+| `GET /oauth/provider-configs`   | `discover()`   | 列出托管 provider 的能力（callback/scopes/actions/proxy），**不含 secret** | 现有 `SaasDiscovery` schema |
+| `POST /connected-accounts/link` | `createLink()` | 用托管 client 启动授权，返回 `authorizationUrl`                            | `OAuthFlowService`          |
+| `GET /connection-requests/:id`  | （poll）       | 授权结果轮询                                                               | `ConnectionRequestStore`    |
+| `GET /connected-accounts/:id`   | （account）    | 账号安全摘要                                                               | 现有 `SaasAccount` schema   |
+| `POST /actions/:actionId`       | （execution）  | 集中刷新后执行 action                                                      | `ActionRunner` + 刷新       |
+| `POST /proxy/:service`          | （execution）  | 集中刷新后执行 proxy                                                       | `ProxyRunner` + 刷新        |
 
 鉴权：`Authorization: Bearer <project api key>`（与现有 SaaS 一致）；租户由
 `projectId` + `externalUserId` 共同界定。响应沿用 `{ success, data }` / `{ success, data, meta }`
