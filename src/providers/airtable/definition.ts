@@ -21,7 +21,7 @@ export const provider: ProviderDefinition = {
       authorizationUrl: "https://airtable.com/oauth2/v1/authorize",
       tokenUrl: "https://airtable.com/oauth2/v1/token",
       scopes: airtableOAuthScopes,
-      tokenEndpointAuthMethod: "client_secret_basic",
+      tokenEndpointAuthMethod: "none",
       pkce: {
         method: "S256",
       },

@@ -15,7 +15,7 @@ export const provider: ProviderDefinition = {
       authorizationUrl: "https://login.salesforce.com/services/oauth2/authorize",
       tokenUrl: "https://login.salesforce.com/services/oauth2/token",
       scopes: ["api", "refresh_token"],
-      tokenEndpointAuthMethod: "client_secret_post",
+      tokenEndpointAuthMethod: "none",
       pkce: { method: "S256" },
       clientConfigFields: [
         {
@@ -35,7 +35,7 @@ export const provider: ProviderDefinition = {
         steps: [
           "Create a Salesforce External Client App or Connected App with OAuth enabled.",
           "Register the callback URL shown here and enable api and refresh_token scopes.",
-          "Enable the authorization code flow with PKCE and configure the app's client ID and client secret here.",
+          "Enable the authorization code flow with PKCE and configure the app's client ID here (a client secret is not used for the PKCE flow).",
           "Use the sandbox login URL for sandbox organizations, or the organization's My Domain URL when required by its login policy.",
         ],
       },

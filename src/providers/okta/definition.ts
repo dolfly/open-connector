@@ -33,7 +33,7 @@ export const provider: ProviderDefinition = {
         oktaGroupsReadScope,
         oktaGroupsManageScope,
       ],
-      tokenEndpointAuthMethod: "client_secret_post",
+      tokenEndpointAuthMethod: "none",
       pkce: {
         method: "S256",
       },

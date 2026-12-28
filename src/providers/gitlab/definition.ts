@@ -22,7 +22,7 @@ export const provider: ProviderDefinition = {
       authorizationUrl: "{+instanceUrl}/oauth/authorize",
       tokenUrl: "{+instanceUrl}/oauth/token",
       scopes: gitlabOAuthScopes,
-      tokenEndpointAuthMethod: "client_secret_post",
+      tokenEndpointAuthMethod: "none",
       pkce: {
         method: "S256",
       },
