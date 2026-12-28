@@ -177,6 +177,7 @@ describe("PostgreSQL migrations with PGlite", () => {
           { name: "0026_provider_oauth_grants.sql" },
           { name: "0027_provider_oauth_clients.sql" },
           { name: "0028_git_policy.sql" },
+          { name: "0029_managed_provider_clients.sql" },
         ],
       });
 
@@ -250,6 +251,7 @@ describe("PostgreSQL migrations with a custom migration source", () => {
           { name: "0026_provider_oauth_grants.sql" },
           { name: "0027_provider_oauth_clients.sql" },
           { name: "0028_git_policy.sql" },
+          { name: "0029_managed_provider_clients.sql" },
           { name: "9998_custom.sql" },
         ],
       });
