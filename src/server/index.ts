@@ -39,6 +39,10 @@ const oauthCloseDelaySeconds = readNonNegativeIntegerEnv(
   "OOMOL_CONNECT_OAUTH_CLOSE_DELAY_SECONDS",
   DEFAULT_OAUTH_CLOSE_DELAY_SECONDS,
 );
+// The self-hosted managed OAuth gateway is mounted only when a project API key is
+// configured; `OOMOL_CONNECT_MANAGED_OAUTH_PROJECT_ID` overrides its discovery identity.
+const managedOAuthProjectKey = optionalEnv("OOMOL_CONNECT_MANAGED_OAUTH_PROJECT_KEY");
+const managedOAuthProjectId = optionalEnv("OOMOL_CONNECT_MANAGED_OAUTH_PROJECT_ID") ?? "open-connector";
 
 // The standalone binary embeds migrations/postgresql, but the PostgreSQL startup validator refuses to serve until
 // they are applied and its error text points at `npm run runtime:migrate`, which a binary user does not have.
@@ -102,6 +106,9 @@ async function main(): Promise<void> {
       logoUri: optionalEnv("OOMOL_CONNECT_CUSTOM_MCP_CLIENT_LOGO_URI"),
       clientUri: optionalEnv("OOMOL_CONNECT_CUSTOM_MCP_CLIENT_URI"),
     }),
+    managedOAuthGateway: managedOAuthProjectKey
+      ? { projectId: managedOAuthProjectId, projectKey: managedOAuthProjectKey }
+      : undefined,
     postgres: databaseUrl
       ? {
           connectionString: databaseUrl,

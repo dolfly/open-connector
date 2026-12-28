@@ -168,6 +168,17 @@ export function toSaasError(error: unknown): SaasError {
     const status = error.code === "unknown_service" ? 404 : error.code === "unsupported_auth_type" ? 404 : 400;
     return new SaasError("oauth_source_configuration_error", error.message, status, undefined, error.code);
   }
+  // Domain errors surfaced by the wired OAuth flow: a validation failure is bad
+  // input, not a gateway outage. Preserve the original code as `reason`.
+  const code = error instanceof Error ? (error as { code?: unknown }).code : undefined;
+  if (typeof code === "string") {
+    if (code === "invalid_connection_name" || code === "invalid_input" || code === "provider_unavailable") {
+      return new SaasError("invalid_input", (error as Error).message, 400, undefined, code);
+    }
+    if (code === "unknown_service" || code === "unsupported_auth_type") {
+      return new SaasError("provider_config_not_found", (error as Error).message, 404, undefined, code);
+    }
+  }
   return error instanceof Error
     ? new SaasError("oauth_source_unavailable", error.message, 502)
     : new SaasError("oauth_source_unavailable", "Managed gateway failed.", 502);

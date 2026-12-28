@@ -107,7 +107,9 @@ envelope，错误码沿用 `SaasError` 契约。
 - 网关是现有 `connect-server` 的一种**运行模式/角色**，而非独立新进程：同一套 OAuth 流、
   刷新、执行代码，增加 `/v1/saas/*` 路由 + 托管 client 存储 + 项目 API key 鉴权即可。
 - 配置项：`OOMOL_CONNECT_ENCRYPTION_KEY`（必填，secret 加密）、`OOMOL_CONNECT_ORIGIN`
-  （网关公开 origin，回调地址）、网关项目 API key（服务端下发，thin client 持有）。
+  （网关公开 origin，回调地址）、`OOMOL_CONNECT_MANAGED_OAUTH_PROJECT_KEY`（网关项目 API key，
+  服务端下发，thin client 持有）、`OOMOL_CONNECT_MANAGED_OAUTH_PROJECT_ID`（网关项目标识，可选，
+  默认 `open-connector`）。
 - 多租户：`projectId` + `externalUserId` 界定租户；每个 external user 的 connection 与
   credential 由现有 store 隔离（`source='saas'` 之外的「托管」来源需在服务端接入时补齐字段，
   见 §10）。
@@ -127,7 +129,9 @@ envelope，错误码沿用 `SaasError` 契约。
 
 ## 10. 实现现状与后续集成步骤
 
-本 PR 落地（已自测）：
+已落地（DO-765 协议层 + DO-772 HTTP 接线，均已自测）：
+
+**协议层（DO-765）**：
 
 - `src/oauth/managed-client-store.ts`：托管 client 类型 / 校验 / 脱敏 / 内存实现；
 - `src/server/storage/managed-client-store.ts`：加密 SQL 实现；
@@ -137,9 +141,35 @@ envelope，错误码沿用 `SaasError` 契约。
 - 单测：`managed-client-store.test.ts`、`managed-client-resolver.test.ts`、`managed-gateway.test.ts`
   （21 例，覆盖加密落盘、脱敏、PKCE 空 secret、集中刷新入口、租户/URL 校验、错误路径）。
 
-后续集成（需在服务端 HTTP 层 + 存储迁移完成，另行卡）：
+**HTTP 接线（DO-772）**：
 
-- `connect-server` 注册 `/v1/saas/*` 路由与项目 API key 鉴权，`IManagedGatewayFlow` 适配到
-  `OAuthFlowService`，action/proxy 接线到 `ActionRunner`/`ProxyRunner`；
+- `src/server/api/managed-oauth-gateway-routes.ts`：`/v1/saas/*` 路由 + 项目 API key 鉴权，
+  success 返回 `{ success: true, data }`，error 返回 `{ error: { code, message, reason } }`；
+- `src/server/connect-server.ts`：新增 `managedOAuthGateway` 选项并挂载 `/v1/saas`；全局
+  admin/runtime 中间件将 `/v1/saas/*` 视为公开路径（网关自鉴权，见下）；
+- `src/server/connect-app.ts`：`ManagedClientResolver` + `ManagedOAuthGateway` 装配，
+  `IManagedGatewayFlow` 适配到 `OAuthFlowService`（`startConnectionRequest` 新增 `clientConfig`
+  注入，绕过 outbound SaaS 与本地 client 存储），复用 `OAuthCredentialRefreshService` 作集中刷新；
+- `src/server/storage/*`：`RuntimeDatabase` 暴露 `managedClientStore`（SQLite/PostgreSQL/D1）；
+- 环境变量：`OOMOL_CONNECT_MANAGED_OAUTH_PROJECT_KEY`（项目 API key，配置即挂载网关）、
+  `OOMOL_CONNECT_MANAGED_OAUTH_PROJECT_ID`（网关项目标识，默认 `open-connector`）；
+- 单测：`managed-oauth-gateway-routes.test.ts`（端到端 HTTP，含鉴权失败、secret 脱敏、
+  错误路径）。
+
+路由表：
+
+| 方法 | 路径（`/v1/saas` 前缀）    | 网关方法       | 说明                              |
+| ---- | -------------------------- | -------------- | --------------------------------- |
+| GET  | `/oauth/provider-configs`  | `discover()`   | 托管 provider 能力，不含 secret   |
+| GET  | `/oauth/coverage`          | `coverage()`   | `service → 是否托管` 覆盖清单信号 |
+| POST | `/connected-accounts/link` | `createLink()` | 用托管 client 启动授权            |
+| POST | `/oauth/refresh`           | `refresh()`    | 集中刷新入口                      |
+
+鉴权方式：`Authorization: Bearer <OOMOL_CONNECT_MANAGED_OAUTH_PROJECT_KEY>`，常量时间比较；
+无 key / 错误 key 一律返回 `401 { error: { code: "unauthorized" } }`，且不触发任何托管逻辑。
+
+剩余后续（另行卡）：
+
 - 托管 connection 的存储字段（`source='managed'` 或复用 `source='saas'`）与轮询/account 路由；
+- action/proxy 接线到 `ActionRunner`/`ProxyRunner`（集中刷新后执行）；
 - 覆盖清单信号接入 DO-753 子卡 B 的 UI/文档标注。

@@ -9,6 +9,7 @@ import type { MarketplaceService } from "../marketplace/marketplace-service.ts";
 import type { OAuthClientConfigService } from "../oauth/oauth-client-config-service.ts";
 import type { OAuthFlowService } from "../oauth/oauth-flow-service.ts";
 import type { IProviderLoader } from "../providers/provider-loader.ts";
+import type { ManagedOAuthGateway } from "../saas/managed-gateway.ts";
 import type { SaasExecutionService } from "../saas/saas-execution-service.ts";
 import type { SaasOAuthService } from "../saas/saas-oauth-service.ts";
 import type { SaasProjectService } from "../saas/saas-project-service.ts";
@@ -50,6 +51,7 @@ import { createDocsRoutes, loadDocsHandler } from "./api/docs-routes.ts";
 import { createEventVerificationRoutes } from "./api/event-verification-routes.ts";
 import { createGitRoutes } from "./api/git-routes.ts";
 import { HttpRequestError, internalError, jsonError, notFound } from "./api/http-utils.ts";
+import { createManagedOAuthGatewayRoutes } from "./api/managed-oauth-gateway-routes.ts";
 import { createMarketplaceRoutes } from "./api/marketplace-routes.ts";
 import { createMcpRoutes, loadMcpModule } from "./api/mcp-routes.ts";
 import { createOAuthClientRoutes } from "./api/oauth-client-routes.ts";
@@ -134,6 +136,12 @@ interface IConnectServerOptions {
   saasProject?: SaasProjectService;
   saas?: SaasExecutionService;
   saasOAuth?: SaasOAuthService;
+  /** Self-hosted managed OAuth gateway; absent/undefined mounts no `/v1/saas/*` routes. */
+  managedOAuthGateway?: {
+    gateway: ManagedOAuthGateway;
+    /** Project API key thin clients authenticate with (bearer). */
+    projectKey: string;
+  };
 }
 
 /**
@@ -276,6 +284,12 @@ export class ConnectServer {
     );
     app.route("/v1", createGitRoutes(this.options, this.getPolicySnapshot));
     app.route("/v1", createConnectionRoutes(this.options));
+
+    // Managed OAuth gateway thin-client surface (its own project-key bearer check;
+    // the global admin/runtime middleware treats `/v1/saas/*` as a public path).
+    if (this.options.managedOAuthGateway) {
+      app.route("/v1/saas", createManagedOAuthGatewayRoutes(this.options.managedOAuthGateway));
+    }
 
     // Triggers and protocols
     app.route(

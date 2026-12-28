@@ -37,6 +37,7 @@ import { PlainTextSecretCodec } from "../../secrets/secret-codec-core.ts";
 import { ConnectionRequestStore } from "../connection-request-store.ts";
 import { SqlConnectionStore } from "../connection-store.ts";
 import { CustomMcpStore } from "../custom-mcp-store.ts";
+import { SqlManagedClientStore } from "../managed-client-store.ts";
 import { defaultMigrationSource } from "../migration-source.ts";
 import {
   generateSigningKeyRecord,
@@ -125,6 +126,7 @@ export class SqliteRuntimeDatabase implements RuntimeDatabase {
   readonly oauthCodeStore: SqliteOAuthCodeStore;
   readonly oauthTokenStore: SqliteOAuthTokenStore;
   readonly oauthSigningKeyStore: SqliteOAuthSigningKeyStore;
+  readonly managedClientStore: SqlManagedClientStore;
 
   private readonly database: DatabaseSync;
   private readonly secretCodec: ISecretCodec;
@@ -158,6 +160,7 @@ export class SqliteRuntimeDatabase implements RuntimeDatabase {
     this.oauthCodeStore = new SqliteOAuthCodeStore(this.database);
     this.oauthTokenStore = new SqliteOAuthTokenStore(this.database);
     this.oauthSigningKeyStore = new SqliteOAuthSigningKeyStore(this.database);
+    this.managedClientStore = new SqlManagedClientStore(transaction, this.secretCodec);
   }
 
   close(): void {

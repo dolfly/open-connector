@@ -188,6 +188,9 @@ function isPublicPath(path: string, method: string): boolean {
     // Channel verify routes perform their own dedicated bearer check; the global
     // admin/runtime middleware must not require a different token.
     isChannelEventVerifyRequest(path, method) ||
+    // The managed OAuth gateway performs its own project-key bearer check.
+    path === "/v1/saas" ||
+    path.startsWith("/v1/saas/") ||
     isConsoleShellRequest(path, method)
   );
 }
