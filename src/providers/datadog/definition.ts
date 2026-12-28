@@ -20,7 +20,7 @@ export const provider: ProviderDefinition = {
       authorizationUrl: datadogOAuthAuthorizationUrl,
       tokenUrl: "https://api.{site}/oauth2/v1/token",
       scopes: datadogOAuthScopes,
-      tokenEndpointAuthMethod: "client_secret_post",
+      tokenEndpointAuthMethod: "none",
       pkce: {
         method: "S256",
       },

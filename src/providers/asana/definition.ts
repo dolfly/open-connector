@@ -29,7 +29,7 @@ export const provider: ProviderDefinition = {
       authorizationUrl: asanaAuthorizationUrl,
       tokenUrl: asanaTokenUrl,
       scopes: asanaOAuthScopes,
-      tokenEndpointAuthMethod: "client_secret_post",
+      tokenEndpointAuthMethod: "none",
       pkce: {
         method: "S256",
       },

@@ -31,7 +31,7 @@ export const provider: ProviderDefinition = {
         "write:organization:membership:trello",
         "write:organization:trello",
       ],
-      tokenEndpointAuthMethod: "client_secret_post",
+      tokenEndpointAuthMethod: "none",
       tokenRequestFormat: "json",
       pkce: { method: "S256" },
       authorizationParams: { prompt: "consent" },

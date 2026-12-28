@@ -19,7 +19,7 @@ export const provider: ProviderDefinition = {
       tokenUrl: "https://mcp.hubspot.com/oauth/v3/token",
       refreshTokenUrl: "https://mcp.hubspot.com/oauth/v3/token",
       scopes: [],
-      tokenEndpointAuthMethod: "client_secret_post",
+      tokenEndpointAuthMethod: "none",
       tokenRequestFormat: "form",
       pkce: {
         method: "S256",
