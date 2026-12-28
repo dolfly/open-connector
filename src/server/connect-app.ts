@@ -20,10 +20,12 @@ import { CustomMcpCatalog } from "../custom-mcp/catalog.ts";
 import { CustomMcpLoader } from "../custom-mcp/loader.ts";
 import { CustomMcpService } from "../custom-mcp/service.ts";
 import { MarketplaceService } from "../marketplace/marketplace-service.ts";
+import { ManagedClientResolver } from "../oauth/managed-client-resolver.ts";
 import { readOAuthClientEnvironment } from "../oauth/oauth-client-config-environment.ts";
 import { OAuthClientConfigService } from "../oauth/oauth-client-config-service.ts";
 import { OAuthCredentialRefreshService } from "../oauth/oauth-credential-refresh-service.ts";
 import { OAuthFlowService } from "../oauth/oauth-flow-service.ts";
+import { ManagedOAuthGateway } from "../saas/managed-gateway.ts";
 import { SaasCleanupService } from "../saas/saas-cleanup-service.ts";
 import { SaasClient } from "../saas/saas-client.ts";
 import { SaasExecutionService } from "../saas/saas-execution-service.ts";
@@ -84,6 +86,15 @@ interface ConnectAppOptions {
   oauthResultOrigins?: string[];
   /** Name and links Connect sends when it registers its own OAuth client with a custom MCP server. */
   customMcpOAuthClient?: McpOAuthClientMetadata;
+  /**
+   * Self-hosted managed OAuth gateway. Set `projectKey` to mount `/v1/saas/*`;
+   * `projectId` is the gateway project identity reported in discovery
+   * (default `open-connector`).
+   */
+  managedOAuthGateway?: {
+    projectId?: string;
+    projectKey: string;
+  };
 }
 
 export interface ConnectApp {
@@ -167,15 +178,26 @@ export async function createConnectApp(options: ConnectAppOptions): Promise<Conn
     oauthClientMetadata: options.customMcpOAuthClient,
     logger: options.logger,
   });
+  const oauthCredentials = new OAuthCredentialRefreshService(oauthClientConfigs, providerLoader);
   const connections = new ConnectionService({
     onConnected: (summary, credential) => customMcp.connectionSaved(summary, credential),
     providerHttpDispatch: options.providerHttpDispatch,
     catalog,
-    oauthCredentials: new OAuthCredentialRefreshService(oauthClientConfigs, providerLoader),
+    oauthCredentials,
     providerLoader,
     store: options.runtimeDatabase.connectionStore,
     logger: options.logger,
     marketplace,
+  });
+  const oauthFlow = new OAuthFlowService({
+    clientConfigs: oauthClientConfigs,
+    connections,
+    providerLoader,
+    states: options.runtimeDatabase.oauthStateStore,
+    requests: options.runtimeDatabase.connectionRequestStore,
+    secretCodec: options.secretCodec,
+    isCustomClientConfigAllowed,
+    saasOAuth,
   });
   const actions = new ActionRunner({
     network,
@@ -210,6 +232,43 @@ export async function createConnectApp(options: ConnectAppOptions): Promise<Conn
     deploymentPolicy: options.actionPolicy ?? new ExecutionPolicyService(),
     logger: options.logger,
   });
+  const managedGatewayConfig = options.managedOAuthGateway;
+  const managedOAuthGateway = managedGatewayConfig?.projectKey
+    ? (() => {
+        const resolver = new ManagedClientResolver({
+          catalog,
+          clients: options.runtimeDatabase.managedClientStore,
+          origin: options.publicOrigin,
+        });
+        const gateway = new ManagedOAuthGateway({
+          catalog,
+          resolver,
+          projectId: managedGatewayConfig.projectId ?? "open-connector",
+          refresher: oauthCredentials,
+          flow: {
+            async start({ service, externalUserId, alias, returnUri }) {
+              // Resolve the hosted client and authorize through the existing OAuth
+              // flow service, which stores the managed snapshot on the connection
+              // request so the callback can complete with the hosted client.
+              const clientConfig = await resolver.resolveSnapshot(service);
+              const started = await oauthFlow.startConnectionRequest({
+                service,
+                owner: externalUserId,
+                connectionName: alias,
+                returnUri,
+                clientConfig,
+              });
+              return {
+                id: started.connectionRequestId,
+                authorizationUrl: started.authorizationUrl,
+                expiresAt: started.expiresAt,
+              };
+            },
+          },
+        });
+        return { gateway, projectKey: managedGatewayConfig.projectKey };
+      })()
+    : undefined;
   return {
     triggerMaintenance,
     saasCleanup: new SaasCleanupService({
@@ -230,16 +289,7 @@ export async function createConnectApp(options: ConnectAppOptions): Promise<Conn
       providerLoader,
       connections,
       oauthClientConfigs,
-      oauthFlow: new OAuthFlowService({
-        clientConfigs: oauthClientConfigs,
-        connections,
-        providerLoader,
-        states: options.runtimeDatabase.oauthStateStore,
-        requests: options.runtimeDatabase.connectionRequestStore,
-        secretCodec: options.secretCodec,
-        isCustomClientConfigAllowed,
-        saasOAuth,
-      }),
+      oauthFlow,
       actions,
       triggers,
       triggerMaintenance,
@@ -275,6 +325,7 @@ export async function createConnectApp(options: ConnectAppOptions): Promise<Conn
       saas,
       saasProject,
       saasOAuth,
+      managedOAuthGateway,
       compressApiResponses: options.compressApiResponses,
       serveDocumentation: options.serveDocumentation,
       oauthCloseDelaySeconds: options.oauthCloseDelaySeconds,

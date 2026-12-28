@@ -121,6 +121,15 @@ export interface ConnectorRuntimeOptions {
   oauthResultOrigins?: string[];
   /** Name and links Connect sends when it registers its own OAuth client with a custom MCP server. */
   customMcpOAuthClient?: McpOAuthClientMetadata;
+  /**
+   * Self-hosted managed OAuth gateway. `projectKey` mounts `/v1/saas/*` and is the
+   * bearer token thin clients authenticate with; `projectId` is the gateway project
+   * identity reported in discovery (default `open-connector`).
+   */
+  managedOAuthGateway?: {
+    projectId?: string;
+    projectKey: string;
+  };
 }
 
 /** Standard web requests are the host boundary; credentials, databases and framework objects stay private. */
@@ -257,6 +266,7 @@ export async function createConnectorRuntime(options: ConnectorRuntimeOptions): 
       oauthCloseDelaySeconds,
       oauthResultOrigins,
       customMcpOAuthClient: options.customMcpOAuthClient,
+      managedOAuthGateway: options.managedOAuthGateway,
     });
     const grantCleanup = setInterval(() => {
       void database.connectionStore.grants

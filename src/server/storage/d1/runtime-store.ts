@@ -35,6 +35,7 @@ import { PlainTextSecretCodec } from "../../secrets/secret-codec-core.ts";
 import { ConnectionRequestStore } from "../connection-request-store.ts";
 import { SqlConnectionStore } from "../connection-store.ts";
 import { CustomMcpStore } from "../custom-mcp-store.ts";
+import { SqlManagedClientStore } from "../managed-client-store.ts";
 import {
   generateSigningKeyRecord,
   readOAuthClientRow,
@@ -85,6 +86,7 @@ export class D1RuntimeDatabase implements RuntimeDatabase {
   readonly oauthCodeStore: D1OAuthCodeStore;
   readonly oauthTokenStore: D1OAuthTokenStore;
   readonly oauthSigningKeyStore: D1OAuthSigningKeyStore;
+  readonly managedClientStore: SqlManagedClientStore;
 
   constructor(database: D1DatabaseBinding, options: D1RuntimeDatabaseOptions = {}) {
     const secretCodec = options.secretCodec ?? new PlainTextSecretCodec();
@@ -113,6 +115,7 @@ export class D1RuntimeDatabase implements RuntimeDatabase {
     this.oauthCodeStore = new D1OAuthCodeStore(database);
     this.oauthTokenStore = new D1OAuthTokenStore(database);
     this.oauthSigningKeyStore = new D1OAuthSigningKeyStore(database);
+    this.managedClientStore = new SqlManagedClientStore(transaction, secretCodec);
   }
 }
 

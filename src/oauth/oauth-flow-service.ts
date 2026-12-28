@@ -307,7 +307,8 @@ export class OAuthFlowService {
     validateReturnUri(input.returnUri);
     // A SaaS-hosted authorization cannot carry a scope, so a scoped request must stay local instead of silently losing it.
     if (input.scope !== undefined) await this.saasOAuth?.assertLocalAuthorization(input.service);
-    const remote = await this.saasOAuth?.start(input);
+    // A hosted-client authorization authorizes with the injected client config and never routes through the outbound SaaS source.
+    const remote = input.clientConfig ? undefined : await this.saasOAuth?.start(input);
     if (remote) return remote;
     const requestedScopes = input.authorizationOptionIds;
     if (
@@ -317,16 +318,18 @@ export class OAuthFlowService {
     ) {
       throw new OAuthFlowError("unsupported_auth_type", "This connection does not use OAuth.");
     }
-    const configured = await this.clientConfigs.getConfig(input.service);
+    const configured = input.clientConfig ?? (await this.clientConfigs.getConfig(input.service));
     if (!configured)
       throw new OAuthFlowError("oauth_client_config_required", `Configure an OAuth client for ${input.service} first.`);
-    const config = this.clientConfigs.normalizeConfig(input.service, {
-      ...configured,
-      requestedScopes: requestedScopes ?? configured.requestedScopes,
-      extra: { ...configured.extra, ...input.extra },
-      secretExtra: { ...configured.secretExtra, ...input.secretExtra },
-    });
-    config.clientRef = configured.clientRef;
+    const config = input.clientConfig
+      ? { ...configured, requestedScopes: requestedScopes ?? configured.requestedScopes }
+      : this.clientConfigs.normalizeConfig(input.service, {
+          ...configured,
+          requestedScopes: requestedScopes ?? configured.requestedScopes,
+          extra: { ...configured.extra, ...input.extra },
+          secretExtra: { ...configured.secretExtra, ...input.secretExtra },
+        });
+    if (!input.clientConfig) config.clientRef = configured.clientRef;
     const connectionName = input.target?.connectionName ?? input.connectionName ?? crypto.randomUUID();
     const { pending, authorizationUrl } = await this.prepareAuthorization(
       {
@@ -959,6 +962,12 @@ export interface OAuthConnectionRequestInput {
   authorizationOptionIds?: string[];
   extra?: Record<string, unknown>;
   secretExtra?: Record<string, string>;
+  /**
+   * Hosted-client authorization (managed OAuth gateway): authorizes with this
+   * pre-resolved client config and never routes through the outbound SaaS
+   * source nor the local client config store.
+   */
+  clientConfig?: OAuthClientConfig;
 }
 
 export interface OAuthConnectionRequestStart {

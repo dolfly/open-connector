@@ -39,6 +39,7 @@ import { PlainTextSecretCodec } from "../../secrets/secret-codec-core.ts";
 import { ConnectionRequestStore } from "../connection-request-store.ts";
 import { SqlConnectionStore } from "../connection-store.ts";
 import { CustomMcpStore } from "../custom-mcp-store.ts";
+import { SqlManagedClientStore } from "../managed-client-store.ts";
 import {
   generateSigningKeyRecord,
   readOAuthClientRow,
@@ -97,6 +98,7 @@ export class PostgresRuntimeDatabase implements RuntimeDatabase {
   readonly oauthCodeStore: IOAuthCodeStore;
   readonly oauthTokenStore: IOAuthTokenStore;
   readonly oauthSigningKeyStore: IOAuthSigningKeyStore;
+  readonly managedClientStore: SqlManagedClientStore;
 
   private readonly pool: Pool;
   private readonly secretCodec: ISecretCodec;
@@ -136,6 +138,7 @@ export class PostgresRuntimeDatabase implements RuntimeDatabase {
     this.oauthCodeStore = new PostgresOAuthCodeStore(pool);
     this.oauthTokenStore = new PostgresOAuthTokenStore(pool);
     this.oauthSigningKeyStore = new PostgresOAuthSigningKeyStore(pool);
+    this.managedClientStore = new SqlManagedClientStore(transaction, this.secretCodec);
   }
 
   static async open(
