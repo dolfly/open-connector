@@ -27,7 +27,6 @@ import { provider as okta } from "../providers/okta/definition.ts";
 import { provider as salesforce } from "../providers/salesforce/definition.ts";
 import { provider as trello } from "../providers/trello/definition.ts";
 import { provider as twitter } from "../providers/twitter/definition.ts";
-
 // canva..monday were switched in the first DO-766 round and reverted after cross-check;
 // they stay here as negative controls so a re-switch without evidence fails loudly.
 import { SqliteRuntimeDatabase } from "../server/storage/sqlite/runtime-store.ts";
