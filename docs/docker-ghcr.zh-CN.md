@@ -123,7 +123,9 @@ curl http://localhost:3000/health
 ## 镜像如何发布
 
 镜像会自动构建并推送，因此上面的标签始终保持最新：每次 push 到 `main` 会更新 `tip` 并新增 `<short-sha>`
-标签，每次发布 release 会新增 `latest` 和 release 版本号。每个标签都是为 `linux/amd64` 和 `linux/arm64`
+标签，每次 push 到 `dev` 会更新 `dev` 并新增 `<short-sha>` 标签，每次发布 release 会新增 `latest`（仅稳定版）
+和 release 版本号。dev 修复版（`vX.Y.Z-fix.N`，以 prerelease 发布）只新增修复版本号标签，`latest` 保持
+指向最新的稳定版。每个标签都是为 `linux/amd64` 和 `linux/arm64`
 原生构建的多架构 manifest。构建定义见
 [`.github/workflows/publish-docker.yml`](../.github/workflows/publish-docker.yml)。
 

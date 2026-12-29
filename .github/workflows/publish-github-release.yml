@@ -4,7 +4,7 @@ name: Publish GitHub release
 # release.yml: first with `publish: false` to make sure a draft targeting the
 # release commit exists (assets are attached to the draft), then with
 # `publish: true` once every artifact is in place, which creates the tag and
-# marks the release as latest.
+# marks the release as latest (stable) or as a prerelease (dev fix releases).
 #
 # Both modes are idempotent: an existing draft for the same commit is reused,
 # a draft for another commit is replaced, an already published release is
@@ -30,6 +30,11 @@ on:
         description: "false: ensure a draft exists; true: publish the draft"
         required: true
         type: boolean
+      prerelease:
+        description: "true: mark the release as a GitHub prerelease (dev fix releases)"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -64,5 +69,6 @@ jobs:
           RELEASE_TAG: ${{ inputs.release_tag }}
           TARGET_SHA: ${{ inputs.target_sha }}
           PREVIOUS_TAG: ${{ inputs.previous_tag }}
+          PRERELEASE: ${{ inputs.prerelease }}
           MODE: ${{ inputs.publish && 'publish' || 'ensure-draft' }}
         run: node scripts/release/github-release.ts "$MODE"

@@ -61,6 +61,7 @@ function ensureDraft(): void {
   const tag = requiredEnv("RELEASE_TAG");
   const target = requiredEnv("TARGET_SHA");
   const previousTag = process.env.PREVIOUS_TAG ?? "";
+  const prerelease = process.env.PRERELEASE === "true";
   const existing = findRelease(tag);
 
   if (existing !== undefined && !existing.isDraft) {
@@ -82,6 +83,7 @@ function ensureDraft(): void {
   }
 
   const args = ["release", "create", tag, "--draft", "--target", target, "--title", tag, "--generate-notes"];
+  if (prerelease) args.push("--prerelease");
   if (previousTag !== "") args.push("--notes-start-tag", previousTag);
   ghOrThrow(args);
   console.log(`Created draft release ${tag} targeting ${target}.`);
@@ -105,9 +107,14 @@ function publish(): void {
   if (!existing.isDraft) {
     console.log(`Release ${tag} is already published.`);
   }
-  // Publishing creates the tag at the draft's target commit. `--latest` is
-  // idempotent and keeps `releases/latest/download/...` pointing here.
-  ghOrThrow(["release", "edit", tag, "--draft=false", "--latest"]);
+  // Publishing creates the tag at the draft's target commit. Fix releases stay
+  // prereleases; stable releases are marked latest so
+  // `releases/latest/download/...` keeps pointing at the current stable build.
+  if (process.env.PRERELEASE === "true") {
+    ghOrThrow(["release", "edit", tag, "--draft=false", "--prerelease"]);
+  } else {
+    ghOrThrow(["release", "edit", tag, "--draft=false", "--latest"]);
+  }
   console.log(`Published release ${tag}.`);
 }
 

@@ -130,9 +130,11 @@ The expected response is:
 ## How Images Are Published
 
 Images are built and pushed automatically, so the tags above stay current: every push to `main`
-updates `tip` and adds the `<short-sha>` tag, and every published release adds `latest` and the
-release version. Each tag is a multi-arch manifest built natively for `linux/amd64` and
-`linux/arm64`. The build is defined in
+updates `tip` and adds the `<short-sha>` tag, every push to `dev` updates `dev` and adds the
+`<short-sha>` tag, and every published release adds `latest` (stable releases) plus the release
+version. Dev fix releases (`vX.Y.Z-fix.N`, published as prereleases) add only the fix-version tag
+and leave `latest` on the newest stable release. Each tag is a multi-arch manifest built natively
+for `linux/amd64` and `linux/arm64`. The build is defined in
 [`.github/workflows/publish-docker.yml`](../.github/workflows/publish-docker.yml).
 
 ## Runtime security updates
