@@ -24,9 +24,24 @@ npm pack ./dist/package --pack-destination dist
 `package.json` stays at `0.0.0-development`; git tags are the only record of released
 versions. The workflow takes two inputs:
 
-- `expected_version`: an explicit `X.Y.Z`. Leave it empty to derive the version.
+- `expected_version`: an explicit `X.Y.Z` (or `X.Y.Z-fix.N` on `dev`). Leave it empty to
+  derive the version.
 - `version_bump`: `patch` (default), `minor`, or `major`, applied to the latest `vX.Y.Z`
-  tag when `expected_version` is empty.
+  tag when `expected_version` is empty (stable releases only).
+
+## Dev fix releases
+
+Dispatch the **Release** workflow on `dev` to cut a `vX.Y.Z-fix.N` prerelease, for hotfixes
+that ship before the next stable release. The base `X.Y.Z` is the latest upstream stable tag
+(`v1.13.0` today), fetched from `oomol-lab/open-connector` because the fork carries no tags of
+its own; the fix counter starts at 1 and increments (`1.13.0-fix.1`, `1.13.0-fix.2`, …),
+independent of the bump input. The version tag is created at the dispatched `dev` commit.
+
+A fix release publishes only the GitHub release (marked as a prerelease) and the Docker image,
+tagged with the fix version only. It does **not** move `latest`, and it skips the binaries and
+npm jobs — on this fork those require Blacksmith native runners and npm trusted publishing that
+the fork does not have. Deleting a published fix tag or its release is not required to cut the
+next fix: the counter simply keeps incrementing.
 
 ## What the run does
 
