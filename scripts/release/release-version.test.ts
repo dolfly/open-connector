@@ -96,7 +96,13 @@ describe("computeReleaseVersion (stable)", () => {
       tags: released,
       headCommit: head,
     });
-    expect(result).toEqual({ version: "1.11.0", tagName: "v1.11.0", previousTag: "v1.10.0", resumed: true, prerelease: false });
+    expect(result).toEqual({
+      version: "1.11.0",
+      tagName: "v1.11.0",
+      previousTag: "v1.10.0",
+      resumed: true,
+      prerelease: false,
+    });
   });
 
   it("uses an explicit version and reports the previous tag", () => {
@@ -107,7 +113,13 @@ describe("computeReleaseVersion (stable)", () => {
       tags,
       headCommit: head,
     });
-    expect(result).toEqual({ version: "2.0.0", tagName: "v2.0.0", previousTag: "v1.10.0", resumed: false, prerelease: false });
+    expect(result).toEqual({
+      version: "2.0.0",
+      tagName: "v2.0.0",
+      previousTag: "v1.10.0",
+      resumed: false,
+      prerelease: false,
+    });
   });
 
   it("resumes an explicit version whose tag is at the release commit", () => {
@@ -119,12 +131,24 @@ describe("computeReleaseVersion (stable)", () => {
       tags: released,
       headCommit: head,
     });
-    expect(result).toEqual({ version: "1.6.1", tagName: "v1.6.1", previousTag: "v1.10.0", resumed: true, prerelease: false });
+    expect(result).toEqual({
+      version: "1.6.1",
+      tagName: "v1.6.1",
+      previousTag: "v1.10.0",
+      resumed: true,
+      prerelease: false,
+    });
   });
 
   it("refuses an explicit version whose tag points elsewhere", () => {
     expect(() =>
-      computeReleaseVersion({ expectedVersion: "1.6.0", versionBump: "patch", channel: "stable", tags, headCommit: head }),
+      computeReleaseVersion({
+        expectedVersion: "1.6.0",
+        versionBump: "patch",
+        channel: "stable",
+        tags,
+        headCommit: head,
+      }),
     ).toThrow(/v1\.6\.0 already exists at 1160/);
   });
 });
@@ -145,7 +169,13 @@ describe("computeReleaseVersion (fix)", () => {
       tags,
       headCommit: head,
     });
-    expect(result).toEqual({ version: "1.10.0-fix.1", tagName: "v1.10.0-fix.1", previousTag: "", resumed: false, prerelease: true });
+    expect(result).toEqual({
+      version: "1.10.0-fix.1",
+      tagName: "v1.10.0-fix.1",
+      previousTag: "",
+      resumed: false,
+      prerelease: true,
+    });
   });
 
   it("increments past the latest fix for the same base and ignores other bases", () => {

@@ -149,9 +149,7 @@ function computeFixReleaseVersion(input: ComputeReleaseVersionInput, stableTags:
     } else if (isStableSemver(expected)) {
       base = expected;
     } else {
-      throw new Error(
-        `Expected version must use the X.Y.Z or X.Y.Z-fix.N format, got "${input.expectedVersion}".`,
-      );
+      throw new Error(`Expected version must use the X.Y.Z or X.Y.Z-fix.N format, got "${input.expectedVersion}".`);
     }
   }
 

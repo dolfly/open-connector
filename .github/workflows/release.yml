@@ -160,6 +160,11 @@ jobs:
   publish-release:
     name: Publish GitHub release
     needs: [version, binaries, npm, docker]
+    # On the fix channel binaries and npm are skipped, which would otherwise
+    # skip this job and leave the release a draft (its tag is never created).
+    # Run unless a needed job failed or the run was cancelled, so fix releases
+    # still publish after docker succeeds.
+    if: ${{ always() && !failure() && !cancelled() }}
     permissions:
       contents: write
     uses: ./.github/workflows/publish-github-release.yml
